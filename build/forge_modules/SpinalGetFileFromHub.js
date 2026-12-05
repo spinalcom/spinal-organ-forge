@@ -37,6 +37,7 @@ const nodepath = require('path');
 const fs_extra_1 = require("fs-extra");
 const axios_1 = require("axios");
 const config_1 = require("../config");
+const hubFileRequest_1 = require("../utils/hubFileRequest");
 const OUT_DIR = nodepath.resolve(__dirname, '..', '..', 'tmp');
 class SpinalGetFileFromHub {
     // #region constructor
@@ -57,25 +58,27 @@ class SpinalGetFileFromHub {
             catch (error) {
             }
             let url;
+            let headers = {};
             if (path.constructor.name === 'Path') {
                 url = `${config_1.SPINALHUB_PROTOCOL}://${config_1.SPINALHUB_IP}`;
                 if (config_1.SPINALHUB_PORT)
                     url += `:${process.env.SPINALHUB_PORT}/sceen/_?u=${path._server_id}`;
                 else
                     url += `/sceen/_?u=${path._server_id}`;
+                ({ url, headers } = (0, hubFileRequest_1.hubFileRequest)(path._server_id, url));
             }
             else {
                 if (path.constructor.name === 'HttpPath') {
                     url = `${path.host.get()}/file/${encodeURIComponent(path.httpRootPath.get())}/${encodeURIComponent(path.httpPath.get())}`;
                 }
             }
-            return this.download(url, nodepath.resolve(OUT_DIR, this.filename));
+            return this.download(url, nodepath.resolve(OUT_DIR, this.filename), headers);
         });
     }
     // #endregion
     // #region download
-    download(url, dest) {
-        return __awaiter(this, void 0, void 0, function* () {
+    download(url_1, dest_1) {
+        return __awaiter(this, arguments, void 0, function* (url, dest, headers = {}) {
             try {
                 (0, fs_extra_1.unlinkSync)(dest);
             }
@@ -84,6 +87,7 @@ class SpinalGetFileFromHub {
             const res = yield (0, axios_1.default)({
                 method: 'get',
                 url,
+                headers,
                 responseType: 'stream',
             });
             return new Promise((resolve, reject) => {

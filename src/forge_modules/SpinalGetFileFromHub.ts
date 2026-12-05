@@ -28,6 +28,7 @@ const nodepath = require('path');
 import { createWriteStream, ensureDirSync, unlinkSync } from 'fs-extra';
 import axios from 'axios';
 import { SPINALHUB_IP, SPINALHUB_PORT, SPINALHUB_PROTOCOL } from '../config';
+import { hubFileRequest } from '../utils/hubFileRequest';
 const OUT_DIR = nodepath.resolve(__dirname, '..', '..', 'tmp');
 
 export default class SpinalGetFileFromHub {
@@ -53,22 +54,24 @@ export default class SpinalGetFileFromHub {
 
     }
     let url;
+    let headers: { [name: string]: string } = {};
     if (path.constructor.name === 'Path') {
       url = `${SPINALHUB_PROTOCOL}://${SPINALHUB_IP}`
       if (SPINALHUB_PORT) url += `:${process.env.SPINALHUB_PORT}/sceen/_?u=${path._server_id}`;
       else url += `/sceen/_?u=${path._server_id}`;
+      ({ url, headers } = hubFileRequest(path._server_id, url));
     } else {
       if (path.constructor.name === 'HttpPath') {
         url = `${path.host.get()}/file/${encodeURIComponent(path.httpRootPath.get())
           }/${encodeURIComponent(path.httpPath.get())}`;
       }
     }
-    return this.download(url, nodepath.resolve(OUT_DIR, this.filename));
+    return this.download(url, nodepath.resolve(OUT_DIR, this.filename), headers);
   }
   // #endregion
 
   // #region download
-  private async download(url: string, dest: string): Promise<void> {
+  private async download(url: string, dest: string, headers: { [name: string]: string } = {}): Promise<void> {
     try {
       unlinkSync(dest);
     } catch (error) { }
@@ -76,6 +79,7 @@ export default class SpinalGetFileFromHub {
     const res = await axios({
       method: 'get',
       url,
+      headers,
       responseType: 'stream',
     })
     return new Promise((resolve, reject) => {
