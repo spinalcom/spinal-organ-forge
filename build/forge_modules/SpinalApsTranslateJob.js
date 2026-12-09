@@ -22,15 +22,6 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 const model_derivative_1 = require("@aps_sdk/model-derivative");
 const SpinalApsManager_1 = require("./SpinalApsManager");
@@ -40,45 +31,41 @@ class SpinalApsTranslateJob {
         this.filename = filename;
     }
     // #region translateInForge
-    translateInForge() {
-        return __awaiter(this, void 0, void 0, function* () {
-            console.log('Starting to Translate the file to svf in forge.');
-            const accessToken = yield SpinalApsManager_1.spinalApsManager.getAuthAndCreateBucket(this.bucketKey);
-            const objectID = yield this.getObjectIdFile(accessToken);
-            const urn = this.urnify(objectID);
-            const res = yield SpinalApsManager_1.spinalApsManager.modelDerivativeClient.startJob({
-                input: {
-                    urn,
-                    compressedUrn: false,
-                },
-                output: {
-                    formats: [{
-                            type: model_derivative_1.OutputType.Svf,
-                            views: [model_derivative_1.View._3d, model_derivative_1.View._2d],
-                        }],
-                },
-            }, {
-                accessToken,
-                region: model_derivative_1.Region.Emea,
-            });
-            return res.urn;
+    async translateInForge() {
+        console.log('Starting to Translate the file to svf in forge.');
+        const accessToken = await SpinalApsManager_1.spinalApsManager.getAuthAndCreateBucket(this.bucketKey);
+        const objectID = await this.getObjectIdFile(accessToken);
+        const urn = this.urnify(objectID);
+        const res = await SpinalApsManager_1.spinalApsManager.modelDerivativeClient.startJob({
+            input: {
+                urn,
+                compressedUrn: false,
+            },
+            output: {
+                formats: [{
+                        type: model_derivative_1.OutputType.Svf,
+                        views: [model_derivative_1.View._3d, model_derivative_1.View._2d],
+                    }],
+            },
+        }, {
+            accessToken,
+            region: model_derivative_1.Region.Emea,
         });
+        return res.urn;
     }
     // #endregion
     // #region getObjectIdFile
-    getObjectIdFile(accessToken) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const res = yield SpinalApsManager_1.spinalApsManager.ossClient.getObjects(this.bucketKey, {
-                accessToken,
-                limit: 20
-            });
-            for (const obj of res.items) {
-                if (obj.objectKey === this.filename) {
-                    return obj.objectId;
-                }
-            }
-            throw new Error(`File ${this.filename} not found in bucket ${this.bucketKey}`);
+    async getObjectIdFile(accessToken) {
+        const res = await SpinalApsManager_1.spinalApsManager.ossClient.getObjects(this.bucketKey, {
+            accessToken,
+            limit: 20
         });
+        for (const obj of res.items) {
+            if (obj.objectKey === this.filename) {
+                return obj.objectId;
+            }
+        }
+        throw new Error(`File ${this.filename} not found in bucket ${this.bucketKey}`);
     }
     // #endregion
     // #region urnify

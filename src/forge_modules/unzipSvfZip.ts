@@ -33,7 +33,7 @@ import {
   rmdirSync,
 } from 'fs';
 import { join, normalize } from 'path';
-import * as Zip from 'adm-zip';
+import Zip = require('adm-zip');
 import type { IViewable } from './IViewable';
 import { getState } from '../utils/fileVersionState';
 

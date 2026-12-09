@@ -39,6 +39,7 @@ const env_keys = [
 const processEnv: any = {};
 dotenv.config({
   processEnv: processEnv,
+  quiet: true,
   path: [
     resolve(__dirname, '..', '.env.local'),
     resolve(__dirname, '..', '.env'),
