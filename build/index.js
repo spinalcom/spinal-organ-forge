@@ -22,18 +22,12 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const spinal_core_connectorjs_1 = require("spinal-core-connectorjs");
-const SpinalForgeSystem_1 = require("./SpinalForgeSystem");
+const SpinalForgeSystem_1 = __importDefault(require("./SpinalForgeSystem"));
 const spinal_model_file_version_model_1 = require("spinal-model-file_version_model");
 const config_1 = require("./config");
 // so it's not cut from the build.
@@ -67,15 +61,13 @@ function waitModelReady(file) {
         }, 100);
     });
 }
-function callbackSuccess(fileVersionModel) {
-    return __awaiter(this, void 0, void 0, function* () {
-        yield waitModelReady(fileVersionModel);
-        let filename = 'noname.rvt';
-        if (typeof fileVersionModel.filename !== 'undefined') {
-            filename = fileVersionModel.filename.get();
-        }
-        console.log(`new filenameVersion :${filename}`);
-        new SpinalForgeSystem_1.default(fileVersionModel, filename);
-    });
+async function callbackSuccess(fileVersionModel) {
+    await waitModelReady(fileVersionModel);
+    let filename = 'noname.rvt';
+    if (typeof fileVersionModel.filename !== 'undefined') {
+        filename = fileVersionModel.filename.get();
+    }
+    console.log(`new filenameVersion :${filename}`);
+    new SpinalForgeSystem_1.default(fileVersionModel, filename);
 }
 //# sourceMappingURL=index.js.map

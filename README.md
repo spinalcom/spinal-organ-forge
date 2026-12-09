@@ -4,7 +4,7 @@ Spinalcom organ that is used to connect to the Autodesk APS API to Spinalhub sys
 
 ### Node dependency
 
-The organ needs at least node 16
+The organ needs at least node 24
 
 ### dowload and install
 
@@ -44,8 +44,8 @@ module.exports = {
   apps : [{
     name: "spinal-organ-forge-XXXX",
     script: 'index.js',
-    // absolute path of nodejs must be version 16+
-    interpreter: "/home/ubuntu/.nvm/versions/node/v18.20.7/bin/node"
+    // absolute path of nodejs must be version 24+
+    interpreter: "/home/ubuntu/.nvm/versions/node/v24.24.0/bin/node"
   }]
 };
 

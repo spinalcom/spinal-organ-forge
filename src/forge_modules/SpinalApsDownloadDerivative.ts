@@ -37,7 +37,7 @@ import { IDownloadDerivativeOutput } from "./IDownloadDerivativeOutput";
 import { IViewable } from './IViewable';
 import PQueue from 'p-queue';
 import { spinalApsManager } from './SpinalApsManager';
-import * as Zip from 'adm-zip';
+import Zip = require('adm-zip');
 import { ISvfManifest, ISvfManifestAsset } from './ISvfManifest';
 export interface IDownloadOptions {
   outputDir?: string;

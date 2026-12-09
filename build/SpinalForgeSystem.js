@@ -22,20 +22,14 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-const SpinalGetFileFromHub_1 = require("./forge_modules/SpinalGetFileFromHub");
-const SpinalApsUpload_1 = require("./forge_modules/SpinalApsUpload");
-const SpinalApsTranslateJob_1 = require("./forge_modules/SpinalApsTranslateJob");
-const SpinalApsWaitJob_1 = require("./forge_modules/SpinalApsWaitJob");
+const SpinalGetFileFromHub_1 = __importDefault(require("./forge_modules/SpinalGetFileFromHub"));
+const SpinalApsUpload_1 = __importDefault(require("./forge_modules/SpinalApsUpload"));
+const SpinalApsTranslateJob_1 = __importDefault(require("./forge_modules/SpinalApsTranslateJob"));
+const SpinalApsWaitJob_1 = __importDefault(require("./forge_modules/SpinalApsWaitJob"));
 const SpinalApsDownloadDerivative_1 = require("./forge_modules/SpinalApsDownloadDerivative");
 const spinal_core_connectorjs_1 = require("spinal-core-connectorjs");
 const fileVersionState_1 = require("./utils/fileVersionState");
@@ -57,28 +51,26 @@ class SpinalForgeSystem extends spinal_core_connectorjs_1.Process {
     }
     //#endregion
     //#region onchange
-    onchange() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (typeof this.fileVersionModel.state === 'undefined' ||
-                this.fileVersionModel.state.get() === 0 || // 'Inital'
-                this.fileVersionModel.state.get() === 10 || // 'Converted'
-                this.fileVersionModel.state.get() === 11 // 'Failed'
-            ) {
-                if (this.classReady === true)
-                    QueueJobHandle_1.queueJobHandle.finishedJob(this.uid);
-                return;
+    async onchange() {
+        if (typeof this.fileVersionModel.state === 'undefined' ||
+            this.fileVersionModel.state.get() === 0 || // 'Inital'
+            this.fileVersionModel.state.get() === 10 || // 'Converted'
+            this.fileVersionModel.state.get() === 11 // 'Failed'
+        ) {
+            if (this.classReady === true)
+                QueueJobHandle_1.queueJobHandle.finishedJob(this.uid);
+            return;
+        }
+        await QueueJobHandle_1.queueJobHandle.waitJob(this.uid);
+        this.init();
+        const modelState = this.fileVersionModel.state.get();
+        const stateLabel = (0, fileVersionState_1.getStateLabel)(modelState);
+        console.log(`[${this.filename}] (${modelState}) state => ${stateLabel}`);
+        for (const stateJob of this.stateFunc) {
+            if (stateJob.state === stateLabel) {
+                return stateJob.func();
             }
-            yield QueueJobHandle_1.queueJobHandle.waitJob(this.uid);
-            this.init();
-            const modelState = this.fileVersionModel.state.get();
-            const stateLabel = (0, fileVersionState_1.getStateLabel)(modelState);
-            console.log(`[${this.filename}] (${modelState}) state => ${stateLabel}`);
-            for (const stateJob of this.stateFunc) {
-                if (stateJob.state === stateLabel) {
-                    return stateJob.func();
-                }
-            }
-        });
+        }
     }
     //#endregion
     // #region createInfo
@@ -94,8 +86,7 @@ class SpinalForgeSystem extends spinal_core_connectorjs_1.Process {
     // #endregion
     // #region setupBucketKey
     setupBucketKey() {
-        var _a, _b;
-        if (((_b = (_a = this.fileVersionModel.info) === null || _a === void 0 ? void 0 : _a.bucketKey) === null || _b === void 0 ? void 0 : _b.get()) !== '') {
+        if (this.fileVersionModel.info?.bucketKey?.get() !== '') {
             return this.fileVersionModel.info.bucketKey.get();
         }
         {
@@ -155,131 +146,118 @@ class SpinalForgeSystem extends spinal_core_connectorjs_1.Process {
     }
     // #endregion
     // #region downloadDerivative
-    downloadDerivative() {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b;
-            const model = this.fileVersionModel;
-            if (this.urn === '') {
-                this.urn = model.info.urn.get();
-            }
-            if (typeof model.items === 'undefined') {
-                model.mod_attr('items', []);
-            }
-            try {
-                const { viewables, aecPath } = yield this.spinalApsDownloadDerivative.run(this.urn, {
-                    log: console.log,
-                });
-                if (aecPath) {
-                    if (model.aecPath) {
-                        model.aecPath.set(aecPath);
-                    }
-                    else {
-                        model.mod_attr('aecPath', aecPath);
-                    }
+    async downloadDerivative() {
+        const model = this.fileVersionModel;
+        if (this.urn === '') {
+            this.urn = model.info.urn.get();
+        }
+        if (typeof model.items === 'undefined') {
+            model.mod_attr('items', []);
+        }
+        try {
+            const { viewables, aecPath } = await this.spinalApsDownloadDerivative.run(this.urn, {
+                log: console.log,
+            });
+            if (aecPath) {
+                if (model.aecPath) {
+                    model.aecPath.set(aecPath);
                 }
-                (_a = model.items) === null || _a === void 0 ? void 0 : _a.clear();
-                for (let i = 0; i < viewables.length; i += 1) {
-                    const item = {
-                        path: viewables[i].path,
-                        name: viewables[i].name,
-                    };
-                    (_b = model.items) === null || _b === void 0 ? void 0 : _b.push(new spinal_core_connectorjs_1.Model(item));
+                else {
+                    model.mod_attr('aecPath', aecPath);
                 }
-                model.state.set((0, fileVersionState_1.getState)('Converted'));
             }
-            catch (e) {
-                console.error(e);
-                model.state.set((0, fileVersionState_1.getState)('Failed'));
+            model.items?.clear();
+            for (let i = 0; i < viewables.length; i += 1) {
+                const item = {
+                    path: viewables[i].path,
+                    name: viewables[i].name,
+                };
+                model.items?.push(new spinal_core_connectorjs_1.Model(item));
             }
-            finally {
-                // JOB DONE
-                console.log('convertionFinished');
-            }
-        });
+            model.state.set((0, fileVersionState_1.getState)('Converted'));
+        }
+        catch (e) {
+            console.error(e);
+            model.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
+        finally {
+            // JOB DONE
+            console.log('convertionFinished');
+        }
     }
     // #endregion
     // #region waitConversion
-    waitConversion() {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.urn === '') {
-                this.urn = this.fileVersionModel.info.urn.get();
-            }
-            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converting'));
-            try {
-                yield this.spinalApsWaitJob.waitTranslate(this.urn);
-            }
-            catch (e) {
-                console.error(e);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
-            }
-            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converting completed'));
-        });
+    async waitConversion() {
+        if (this.urn === '') {
+            this.urn = this.fileVersionModel.info.urn.get();
+        }
+        this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converting'));
+        try {
+            await this.spinalApsWaitJob.waitTranslate(this.urn);
+        }
+        catch (e) {
+            console.error(e);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
+        this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converting completed'));
     }
     // #endregion
     // #region startConvertion
-    startConvertion() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                this.urn = yield this.spinalApsTranslateJob.translateInForge();
-                this.fileVersionModel.info.urn.set(this.urn);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('In queue for conversion'));
-            }
-            catch (e) {
-                console.error(e);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
-            }
-        });
+    async startConvertion() {
+        try {
+            this.urn = await this.spinalApsTranslateJob.translateInForge();
+            this.fileVersionModel.info.urn.set(this.urn);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('In queue for conversion'));
+        }
+        catch (e) {
+            console.error(e);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
     }
     // #endregion
     // #region uploadFileToForge
-    uploadFileToForge() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Uploading file to Forge'));
-                yield this.spinalApsUpload.uploadToAps();
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Upload file to Forge completed'));
-            }
-            catch (e) {
-                console.error(e);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
-            }
-        });
+    async uploadFileToForge() {
+        try {
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Uploading file to Forge'));
+            await this.spinalApsUpload.uploadToAps();
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Upload file to Forge completed'));
+        }
+        catch (e) {
+            console.error(e);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
     }
     // #endregion
     // #region downloadFile
-    downloadFile() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File downloading to Organ'));
-                const filePath = yield this.spinalGetFileFromHub.downloadFile();
-                // if file extention is .svf.zip the unzip set state to
-                if (filePath.endsWith('.svf.zip')) {
-                    this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File download completed, svf.zip detected'));
-                }
-                else {
-                    this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File download to Organ completed'));
-                }
+    async downloadFile() {
+        try {
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File downloading to Organ'));
+            const filePath = await this.spinalGetFileFromHub.downloadFile();
+            // if file extention is .svf.zip the unzip set state to
+            if (filePath.endsWith('.svf.zip')) {
+                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File download completed, svf.zip detected'));
             }
-            catch (e) {
-                console.error(e);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+            else {
+                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('File download to Organ completed'));
             }
-        });
+        }
+        catch (e) {
+            console.error(e);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
     }
     // #endregion
     // #region Unzipping
-    UnzippingSvfZip() {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Unzipping svf.zip'));
-                yield (0, unzipSvfZip_1.unzipSvfZip)(this.filename, this.fileVersionModel);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converted'));
-            }
-            catch (e) {
-                console.error(e);
-                this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
-            }
-        });
+    async UnzippingSvfZip() {
+        try {
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Unzipping svf.zip'));
+            await (0, unzipSvfZip_1.unzipSvfZip)(this.filename, this.fileVersionModel);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Converted'));
+        }
+        catch (e) {
+            console.error(e);
+            this.fileVersionModel.state.set((0, fileVersionState_1.getState)('Failed'));
+        }
     }
 }
 SpinalForgeSystem.uidCounter = 0;

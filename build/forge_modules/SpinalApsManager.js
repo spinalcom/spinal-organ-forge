@@ -22,15 +22,6 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.spinalApsManager = exports.SpinalApsManager = void 0;
 const oss_1 = require("@aps_sdk/oss");
@@ -51,48 +42,42 @@ class SpinalApsManager {
     }
     // #endregion
     // #region getToken
-    getToken(scopes) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const res = yield this.authenticationClient.getTwoLeggedToken(config_1.CLIENT_ID, config_1.CLIENT_SECRET, scopes);
-            return res.access_token;
-        });
+    async getToken(scopes) {
+        const res = await this.authenticationClient.getTwoLeggedToken(config_1.CLIENT_ID, config_1.CLIENT_SECRET, scopes);
+        return res.access_token;
     }
     // #endregion
     // #region getAuthAndCreateBucket
-    getAuthAndCreateBucket(bucketKey) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const token = yield this.getToken([
-                authentication_1.Scopes.CodeAll,
-                authentication_1.Scopes.DataCreate, authentication_1.Scopes.DataWrite, authentication_1.Scopes.DataRead,
-                authentication_1.Scopes.BucketCreate, authentication_1.Scopes.BucketRead,
-            ]);
-            yield this.ensureBucketExists(bucketKey, token);
-            return token;
-        });
+    async getAuthAndCreateBucket(bucketKey) {
+        const token = await this.getToken([
+            authentication_1.Scopes.CodeAll,
+            authentication_1.Scopes.DataCreate, authentication_1.Scopes.DataWrite, authentication_1.Scopes.DataRead,
+            authentication_1.Scopes.BucketCreate, authentication_1.Scopes.BucketRead,
+        ]);
+        await this.ensureBucketExists(bucketKey, token);
+        return token;
     }
     // #endregion
     // #region ensureBucketExists
-    ensureBucketExists(bucketKey, token) {
-        return __awaiter(this, void 0, void 0, function* () {
-            try {
-                yield this.ossClient.getBucketDetails(bucketKey, {
+    async ensureBucketExists(bucketKey, token) {
+        try {
+            await this.ossClient.getBucketDetails(bucketKey, {
+                accessToken: token
+            });
+        }
+        catch (err) {
+            if (err.axiosError.response.status === 404) {
+                await this.ossClient.createBucket(oss_1.Region.Emea, {
+                    bucketKey: bucketKey,
+                    policyKey: oss_1.PolicyKey.Transient
+                }, {
                     accessToken: token
                 });
             }
-            catch (err) {
-                if (err.axiosError.response.status === 404) {
-                    yield this.ossClient.createBucket(oss_1.Region.Emea, {
-                        bucketKey: bucketKey,
-                        policyKey: oss_1.PolicyKey.Transient
-                    }, {
-                        accessToken: token
-                    });
-                }
-                else {
-                    throw err;
-                }
+            else {
+                throw err;
             }
-        });
+        }
     }
 }
 exports.SpinalApsManager = SpinalApsManager;
