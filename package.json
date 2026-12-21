@@ -15,7 +15,7 @@
     "fs-extra": "^11.2.0",
     "p-queue": "^6.6.2",
     "q": "^1.5.1",
-    "spinal-core-connectorjs": "git+https://github.com/spinalcom/spinal-core-connectorjs.git",
+    "spinal-core-connectorjs": "git+https://github.com/spinalcom/spinal-core-connectorjs.git#a3ff78bd306f2786cacb10383009367ac5543bb8",
     "spinal-model-file_version_model": "git+https://github.com/spinalcom/spinal-model-file_version_model.git"
   },
   "devDependencies": {
@@ -29,5 +29,11 @@
     "spinal-register": "spinal-register --node-organ",
     "create-ln": "node build/create_ln_forge_viewer_file.js",
     "cut-postinstall": "npm run spinal-register && npm run create-ln"
+  },
+  "overrides": {
+    "spinal-core-connectorjs": "$spinal-core-connectorjs"
+  },
+  "engines": {
+    "node": ">=20.19"
   }
 }
